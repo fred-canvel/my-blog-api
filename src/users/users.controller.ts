@@ -1,42 +1,58 @@
-import { Controller, Get, Param, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { UsersService } from './users.service';
 
 @Controller('users')
 export class UsersController {
-  private users: User[] = [
-    {
-      id: '1',
-      name: 'Mariana Lopez',
-      email: 'mariana.lopez@example.com',
-    },
-    {
-      id: '2',
-      name: 'Juan Perez',
-      email: 'juan.perez@example.com',
-    },
-    {
-      id: '3',
-      name: 'Nicolas Lopez',
-      email: 'nicolas.lopez@example.com',
-    },
-  ];
+  constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  getUsers() {
-    return this.users;
+  getUsers(@Query('id') id?: string) {
+    if (id !== undefined && id !== null) {
+      this.validateId(id);
+      return this.usersService.findOne(id);
+    }
+    return this.usersService.findAll();
   }
 
-  @Get(':id')
-  findUser(@Param('id') id: string) {
-    const user = this.users.find((u) => u.id === id);
-    if (!user) {
-      throw new NotFoundException('User not found');
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  createUser(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+
+  @Put(':id')
+  updateUser(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+    this.validateId(id);
+    return this.usersService.update(id, updateUserDto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  deleteUser(@Param('id') id: string) {
+    this.validateId(id);
+    this.usersService.delete(id);
+    return { message: 'Usuario eliminado correctamente' };
+  }
+
+  private validateId(id: string): void {
+    const trimmed = id?.trim();
+    if (!trimmed || trimmed.length === 0) {
+      throw new BadRequestException('El id no puede estar vacío');
     }
-    return user;
   }
 }
