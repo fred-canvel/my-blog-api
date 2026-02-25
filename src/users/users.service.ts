@@ -43,8 +43,9 @@ export class UsersService {
   }
 
   findByEmail(email: string): User | undefined {
+    if (!email) return undefined;
     return this.users.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase(),
+      (u) => u.email?.toLowerCase() === email.toLowerCase(),
     );
   }
 

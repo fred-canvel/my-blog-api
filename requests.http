@@ -1,0 +1,129 @@
+### ============================================================
+### USERS ENDPOINT TESTS — my-blog-api
+### Requiere: extensión "REST Client" en VS Code
+### Servidor: npm run start:dev  →  http://localhost:3000
+### ============================================================
+
+@baseUrl = http://localhost:3000
+
+# ---------------------------------------------------------------
+# GET — Listar todos los usuarios
+# ---------------------------------------------------------------
+### ✅ Obtener todos los usuarios
+GET {{baseUrl}}/users
+Content-Type: application/json
+
+###
+
+# ---------------------------------------------------------------
+# GET — Obtener usuario por ID
+# ---------------------------------------------------------------
+### ✅ Buscar usuario con id válido
+GET {{baseUrl}}/users?id=1
+Content-Type: application/json
+
+###
+
+### ❌ Validación: id vacío (debe retornar 400)
+GET {{baseUrl}}/users?id=
+Content-Type: application/json
+
+###
+
+# ---------------------------------------------------------------
+# POST — Crear usuario
+# ---------------------------------------------------------------
+### ✅ Crear usuario válido (debe retornar 201)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "Juan Perez",
+  "email": "juan@example.com"
+}
+
+###
+
+### ❌ Validación: nombre muy corto (mínimo 2 caracteres)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "J",
+  "email": "juan@example.com"
+}
+
+###
+
+### ❌ Validación: email inválido
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "Juan Perez",
+  "email": "esto-no-es-un-email"
+}
+
+###
+
+### ❌ Validación: campos requeridos faltantes (debe retornar 400)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{}
+
+###
+
+### ❌ Validación: campo no permitido — forbidNonWhitelisted (debe retornar 400)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "name": "Juan Perez",
+  "email": "juan@example.com",
+  "campoExtraProhibido": "valor"
+}
+
+###
+
+# ---------------------------------------------------------------
+# PUT — Actualizar usuario
+# ---------------------------------------------------------------
+### ✅ Actualizar solo el nombre (campos opcionales en UpdateUserDto)
+PUT {{baseUrl}}/users/1
+Content-Type: application/json
+
+{
+  "name": "Nuevo Nombre"
+}
+
+###
+
+### ✅ Actualizar solo el email
+PUT {{baseUrl}}/users/1
+Content-Type: application/json
+
+{
+  "email": "nuevo@example.com"
+}
+
+###
+
+### ❌ Validación: email inválido en update
+PUT {{baseUrl}}/users/1
+Content-Type: application/json
+
+{
+  "email": "no-es-email"
+}
+
+###
+
+# ---------------------------------------------------------------
+# DELETE — Eliminar usuario
+# ---------------------------------------------------------------
+### ✅ Eliminar usuario por id
+DELETE {{baseUrl}}/users/1
+Content-Type: application/json
+
+###
