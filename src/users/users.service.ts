@@ -3,107 +3,90 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-}
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { Profile } from './entities/profile.entity';
+import { User } from './entities/user.entity';
 
 @Injectable()
 export class UsersService {
-  private users: User[] = [
-    {
-      id: '1',
-      name: 'Mariana Lopez',
-      email: 'mariana.lopez@example.com',
-    },
-    {
-      id: '2',
-      name: 'Juan Perez',
-      email: 'juan.perez@example.com',
-    },
-    {
-      id: '3',
-      name: 'Nicolas Lopez',
-      email: 'nicolas.lopez@example.com',
-    },
-  ];
+  constructor(
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
+    @InjectRepository(Profile)
+    private readonly profilesRepository: Repository<Profile>,
+  ) { }
 
-  findAll(): User[] {
-    return [...this.users];
+  findAll(): Promise<User[]> {
+    return this.usersRepository.find();
   }
 
-  findOne(id: string): User {
-    const user = this.users.find((u) => u.id === id);
+  async findOne(id: string): Promise<User> {
+    const user = await this.usersRepository.findOneBy({ id });
     if (!user) {
       throw new NotFoundException(`Usuario con id "${id}" no encontrado`);
     }
     return user;
   }
 
-  findByEmail(email: string): User | undefined {
-    if (!email) return undefined;
-    return this.users.find(
-      (u) => u.email?.toLowerCase() === email.toLowerCase(),
-    );
+  async findByEmail(email: string): Promise<User | null> {
+    if (!email) return null;
+    return this.usersRepository.findOneBy({ email: email.toLowerCase() });
   }
 
-  create(dto: { name: string; email: string }): User {
-    const existingUser = this.findByEmail(dto.email);
-    if (existingUser) {
+  async create(dto: CreateUserDto): Promise<User> {
+    const existing = await this.findByEmail(dto.email);
+    if (existing) {
       throw new ConflictException(
         `Ya existe un usuario con el email "${dto.email}"`,
       );
     }
 
-    const nextId = this.generateNextId();
-    const newUser: User = {
-      id: nextId,
-      name: dto.name,
-      email: dto.email,
-    };
-    this.users.push(newUser);
-    return newUser;
+    const profile = this.profilesRepository.create({
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      avatarUrl: dto.avatarUrl ?? null,
+    });
+
+    const user = this.usersRepository.create({
+      email: dto.email.toLowerCase(),
+      password: dto.password, // ⚠️ hashear antes de guardar (bcrypt) en auth
+      profile,
+    });
+
+    return this.usersRepository.save(user);
   }
 
-  update(id: string, dto: Partial<Pick<User, 'name' | 'email'>>): User {
-    const userIndex = this.users.findIndex((u) => u.id === id);
-    if (userIndex === -1) {
-      throw new NotFoundException(`Usuario con id "${id}" no encontrado`);
-    }
+  async update(id: string, dto: UpdateUserDto): Promise<User> {
+    const user = await this.findOne(id);
 
     if (dto.email !== undefined) {
-      const existingUser = this.findByEmail(dto.email);
-      if (existingUser && existingUser.id !== id) {
+      const existing = await this.findByEmail(dto.email);
+      if (existing && existing.id !== id) {
         throw new ConflictException(
           `Ya existe un usuario con el email "${dto.email}"`,
         );
       }
+      user.email = dto.email.toLowerCase();
     }
 
-    const existingUser = this.users[userIndex];
-    const updatedUser: User = {
-      ...existingUser,
-      ...dto,
-    };
-    this.users[userIndex] = updatedUser;
-    return updatedUser;
-  }
-
-  delete(id: string): void {
-    const userIndex = this.users.findIndex((u) => u.id === id);
-    if (userIndex === -1) {
-      throw new NotFoundException(`Usuario con id "${id}" no encontrado`);
+    if (dto.password !== undefined) {
+      user.password = dto.password; // ⚠️ hashear antes de guardar (bcrypt) en auth
     }
-    this.users.splice(userIndex, 1);
+
+    // Actualizar campos del perfil si se enviaron
+    if (dto.firstName !== undefined) user.profile.firstName = dto.firstName;
+    if (dto.lastName !== undefined) user.profile.lastName = dto.lastName;
+    if (dto.avatarUrl !== undefined) user.profile.avatarUrl = dto.avatarUrl;
+
+    return this.usersRepository.save(user);
   }
 
-  private generateNextId(): string {
-    const maxId = this.users.reduce((max, u) => {
-      const n = Number.parseInt(u.id, 10);
-      return Number.isFinite(n) ? Math.max(max, n) : max;
-    }, 0);
-    return String(maxId + 1);
+  async delete(id: string): Promise<void> {
+    const user = await this.findOne(id);
+    await this.usersRepository.remove(user);
   }
 }
