@@ -22,6 +22,7 @@ export class User {
     password: string;
 
     @OneToOne(() => Profile, (profile) => profile.user, {
+        nullable: false,
         cascade: true,
         eager: true,
     })

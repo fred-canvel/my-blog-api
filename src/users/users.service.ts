@@ -46,9 +46,9 @@ export class UsersService {
     }
 
     const profile = this.profilesRepository.create({
-      firstName: dto.firstName,
-      lastName: dto.lastName,
-      avatarUrl: dto.avatarUrl ?? null,
+      firstName: dto.profile.firstName,
+      lastName: dto.profile.lastName,
+      avatarUrl: dto.profile.avatarUrl ?? null,
     });
 
     const user = this.usersRepository.create({
@@ -78,9 +78,9 @@ export class UsersService {
     }
 
     // Actualizar campos del perfil si se enviaron
-    if (dto.firstName !== undefined) user.profile.firstName = dto.firstName;
-    if (dto.lastName !== undefined) user.profile.lastName = dto.lastName;
-    if (dto.avatarUrl !== undefined) user.profile.avatarUrl = dto.avatarUrl;
+    if (dto.profile?.firstName !== undefined) user.profile.firstName = dto.profile.firstName;
+    if (dto.profile?.lastName !== undefined) user.profile.lastName = dto.profile.lastName;
+    if (dto.profile?.avatarUrl !== undefined) user.profile.avatarUrl = dto.profile.avatarUrl;
 
     return this.usersRepository.save(user);
   }
